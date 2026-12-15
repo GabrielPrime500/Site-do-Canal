@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Corsário: jogo de barco pirata</title>
-<meta name="claude:search" content="Jogo 3D de barco pirata no mar ao pôr do sol. Você navega um veleiro de vela negra, recolhe baús de tesouro, desvia dos rochedos e enfrenta monstros marinhos a tiros de canhão, saindo da área vermelha antes do laser, e troca tesouro por vidas extras. Baús podem dar um item sombrio que invoca um chefe maior, o Leviathan. Tem efeitos sonoros gerados no navegador e músicas de fundo, com uma faixa especial para os monstros. Controles por teclado ou botões na tela. Parecido com jogos de navegação arcade em low-poly.">
+<meta name="claude:search" content="Jogo 3D de barco pirata no mar, com ciclo de dia e noite. Você navega um veleiro de vela negra, recolhe baús de tesouro, desvia dos rochedos e enfrenta monstros marinhos a tiros de canhão, saindo da área vermelha antes do laser, e troca madeira por vidas extras. Baús podem dar um item sombrio que abre um portão de gelo para o mar do Leviathan, um chefe gigante. Os baús também podem soltar uma frota de navios inimigos, um tubarão que ataca em arrancadas e uma ilha de troca com um feirante. Tem efeitos sonoros gerados no navegador e músicas de fundo, com faixas próprias para os monstros, o Leviathan e a frota inimiga. Controles por teclado ou botões na tela. Parecido com jogos de navegação arcade em low-poly.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--ink:#fff4e0;--gold:#f6c453;--sea:#0b3c4d;--panel:rgba(11,40,52,.78);box-sizing:border-box}
@@ -27,8 +27,22 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #mute{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 54px);width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,244,224,.6);background:rgba(11,40,52,.5);color:var(--ink);font-size:18px;padding:0}
 
 #mute:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#spd{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);display:flex;flex-direction:column;gap:8px}
+#spd button{font:inherit;font-size:16px;width:92px;height:52px;padding:0;border-radius:26px;border:2px solid rgba(255,244,224,.6);background:rgba(11,40,52,.45);color:var(--ink)}
+#spd button.on{background:rgba(246,196,83,.55)}
+#spd button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#shop{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,25,34,.62)}
+#shop.open{display:flex}
+#shopcard{width:100%;max-width:400px;max-height:100%;overflow:auto;touch-action:pan-y;text-align:center;background:var(--panel);border:2px solid var(--gold);border-radius:6px;padding:20px 18px}
+#shopcard h2{margin:0 0 4px;font-size:26px;color:var(--gold)}
+#shopcard p{margin:6px 0;font-size:15px;line-height:1.4}
+#sres{opacity:.9;font-size:14px}
+.of{display:block;width:100%;margin:8px 0;padding:12px 10px;font:inherit;font-size:16px;color:var(--ink);background:rgba(246,196,83,.18);border:2px solid var(--gold);border-radius:4px;cursor:pointer}
+.of:disabled{opacity:.45;cursor:default}
+#sx{margin-top:6px;font:inherit;font-size:17px;padding:10px 26px;background:var(--gold);color:#2a1a05;border:0;border-radius:4px;cursor:pointer}
+#shop button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #item{display:none;position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);padding:8px 14px;font-size:13px;border-radius:24px;border:2px solid #9b5de5;background:rgba(40,16,64,.75);color:var(--ink);pointer-events:none}
-#boss{display:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 100px);transform:translateX(-50%);width:min(60vw,300px);text-align:center;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+#boss{display:none;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 118px);transform:translateX(-50%);width:min(60vw,300px);text-align:center;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
 #bb{height:12px;margin-top:4px;border:2px solid var(--ink);border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden}
 #bf2{display:block;height:100%;width:100%;background:#d62828}
 #toast{position:fixed;left:0;right:0;top:34%;padding:0 16px;text-align:center;font-size:24px;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.7);opacity:0;transition:opacity .4s;pointer-events:none}
@@ -42,22 +56,35 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 </style>
 </head>
 <body>
-<div id="hud"><div>Tesouro<b id="sc" style="display:block">0</b><small id="bs"></small></div><div id="lives"></div></div>
+<div id="hud"><div>Ouro<b id="sc" style="display:block">0</b><small id="bs"></small><small id="wd"></small></div><div id="lives"></div></div>
+<div id="spd"><button id="bu">Rápido</button><button id="bd">Lento</button></div>
 <div id="boss"><span id="bn">Monstro marinho</span><div id="bb"><i id="bf2"></i></div></div>
 <div id="toast"></div>
-<button id="fix" disabled>🔧 Consertar (100)</button>
-<div id="item">🖤 Fist of Darkness</div>
+<button id="fix" disabled>🔧 Consertar (30 🪵)</button>
+<div id="item">🖤 Heart of Darkness</div>
 <button id="mute" aria-label="Som ligado">🔊</button>
 
 <div id="pad"><button id="bl" aria-label="Virar à esquerda">◀</button><button id="bf" aria-label="Atirar com o canhão">💥</button><button id="br" aria-label="Virar à direita">▶</button></div>
 <div id="flash"></div>
+<div id="shop"><div id="shopcard">
+<h2>Ilha de Troca</h2>
+<p id="sm">Bem-vindo, marujo! O que vai ser hoje?</p>
+<p id="sres"></p>
+<button class="of" id="o1"></button>
+<button class="of" id="o2"></button>
+<button class="of" id="o3"></button>
+<button class="of" id="o4"></button>
+<button id="sx">Cancelar</button>
+</div></div>
 <div id="ov"><div id="card">
 <h1 id="t">Corsário</h1>
 <p id="m">Pilote o veleiro, pegue os baús de ouro e desvie dos rochedos. Três batidas e o navio afunda.</p>
 <p>Teclado: setas ou A e D para virar, setas para cima e para baixo mudam a velocidade, espaço atira.</p>
-<p>Ao pegar baús, há 10% de chance de surgir um monstro marinho (um por vez). Atire nele ou fuja para longe. Quando a área vermelha aparecer, saia dela antes do laser.</p>
-<p>Com 100 de tesouro, aperte Consertar (ou a tecla R) para ganhar uma vida. O máximo é 5.</p>
-<p>Os baús podem trazer o Fist of Darkness, um item sombrio. Com ele, o próximo monstro será o Leviathan.</p>
+<p>Ao pegar baús, há 20% de chance de surgir um monstro marinho. Atire nele ou fuja para longe. Quando a área vermelha aparecer, saia dela antes do laser.</p>
+<p>Com 30 de madeira, aperte Consertar (ou a tecla R) para ganhar uma vida. A madeira vem dos navios inimigos. O máximo é 5.</p>
+<p>Os baús podem trazer o Heart of Darkness, um item sombrio. Com ele, pode surgir um portão de gelo. Do outro lado fica o Leviathan, e só vencendo-o você volta ao mar normal.</p>
+<p>Os baús também podem trazer navios inimigos, que só somem se forem derrotados. Dois eventos nunca acontecem ao mesmo tempo.</p>
+<p>Uma Ilha de Troca pode aparecer: colida com ela para comprar melhorias, ou se afaste para ignorá-la.</p>
 <button id="go">Zarpar</button>
 
 </div></div>
@@ -71,7 +98,7 @@ var scene=new THREE.Scene(),SKY=0xf0a77a;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,70,210);
 var cam=new THREE.PerspectiveCamera(60,1,.1,400);
-scene.add(new THREE.HemisphereLight(0xffd9b0,0x0b3c4d,.9));
+var hemi=new THREE.HemisphereLight(0xffd9b0,0x0b3c4d,.9);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffb36b,1.1);sun.position.set(-40,30,60);scene.add(sun);
 
 /* água */
@@ -115,7 +142,7 @@ function mkRock(){
   var m=new THREE.Mesh(new THREE.DodecahedronGeometry(1.5,0),new THREE.MeshLambertMaterial({color:0x4b4f58,flatShading:true}));
   m.scale.set(s,s*(.8+Math.random()*.6),s);m.userData.s=s;return m;
 }
-var B={x:0,z:0,h:0,sp:6,turn:0,roll:0},score=0,total=0,lives=3,state='menu',inv=0,t=0;
+var B={x:0,z:0,h:0,sp:6,turn:0,roll:0},score=0,total=0,wood=0,meat=0,lives=3,state='menu',inv=0,t=0;
 function place(it,first){
   var a=B.h+(Math.random()-.5)*(first?6.28:2.3),d=first?22+Math.random()*95:85+Math.random()*30;
   it.x=B.x+Math.sin(a)*d;it.z=B.z+Math.cos(a)*d;
@@ -157,14 +184,14 @@ function mkMonster(big){
   if(big)[-1,1].forEach(function(s){var h=new THREE.Mesh(new THREE.ConeGeometry(.45,2.2,5),skin);h.position.set(s*1.3,4,3);h.rotation.z=-s*.35;g.add(h)});
   g.userData.skin=skin;if(big)g.scale.setScalar(1.8);return g;
 }
-function spawn(){
-  var big=hasFist,a=B.h+(Math.random()-.5)*.8,m=mkMonster(big);scene.add(m);hasFist=false;
+function spawn(big){
+  var a=B.h+(Math.random()-.5)*.8,m=mkMonster(big);scene.add(m);
   mon={m:m,x:B.x+Math.sin(a)*60,z:B.z+Math.cos(a)*60,hp:big?200:100,max:big?200:100,big:big,sc:big?1.8:1,zw:big?12:9,R:30,stop:big?28:22,atk:'laser',ph:'idle',pt:2.5,age:0,flash:0,dir:{x:0,z:1},hit:false};
   sfx.roar(big);bossMusicOn();document.getElementById('bn').textContent=big?'Leviathan':'Monstro marinho';bossEl.style.display='block';setBar();toast(big?'O Leviathan despertou!':'Um monstro marinho surgiu!');hud();
 }
 function killMon(){scene.remove(mon.m);mon=null;zone.visible=false;zone2.visible=false;ring.visible=false;beam.visible=false;bossEl.style.display='none'}
 function resetBoss(){
-  if(mon)killMon();hasFist=false;
+  if(mon)killMon();hasFist=false;clearShips();if(portal){scene.remove(portal.m);portal=null}if(inIce)exitIce();cyc=0;lastNight=0;if(isle){scene.remove(isle.m);isle=null}trading=false;spdBonus=0;atk=5;document.getElementById('shop').classList.remove('open');
   balls.forEach(function(b){scene.remove(b.m)});balls=[];
 }
 function inZone(){
@@ -177,18 +204,18 @@ function updBoss(dt){
   if(!mon)return;
   var M=mon,dx=B.x-M.x,dz=B.z-M.z,d=Math.sqrt(dx*dx+dz*dz)||1;
   M.age+=dt;M.pt-=dt;
-  if(d>130){killMon();bossMusicOff();toast('Você escapou do monstro');return}
+  if(d>130&&!inIce&&M.kind!=='shark'){killMon();bossMusicOff();toast('Você escapou do monstro');return}
   if(d<6*M.sc&&M.age>1.5){hurt();if(!mon)return}
   if(M.ph==='idle'){
-    var s=d>M.stop?5:0;
+    var s=d>M.stop?((inIce||M.kind==='shark')&&d>90?14:(M.kind==='shark'?8:5)):0;
     M.x+=dx/d*s*dt;M.z+=dz/d*s*dt;M.dir.x=dx/d;M.dir.z=dz/d;
-    if(M.pt<=0&&d<85&&M.age>1.5){M.ph='warn';M.pt=2.2;M.bt=0;M.atk=(M.big&&d<45&&Math.random()<.6)?'slam':'laser';if(M.atk==='slam')zone2.visible=true;else zone.visible=true}
+    if(M.pt<=0&&d<85&&M.age>1.5){M.ph='warn';M.pt=2.2;M.bt=0;M.atk=M.kind==='shark'?'dash':((M.big&&d<45&&Math.random()<.6)?'slam':'laser');if(M.atk==='slam')zone2.visible=true;else zone.visible=true}
   }else if(M.ph==='warn'){
     warnMat.opacity=.25+.2*Math.abs(Math.sin(t*10));
     M.bt-=dt;if(M.bt<=0){sfx.beep();M.bt=Math.max(.1,M.pt*.2)}
-    if(M.pt<=0){M.ph='fire';M.pt=.6;M.hit=false;zone.visible=false;zone2.visible=false;if(M.atk==='slam'){sfx.quake();ring.visible=true}else{sfx.laser();beam.visible=true}}
+    if(M.pt<=0){M.ph='fire';M.pt=.6;M.hit=false;zone.visible=false;zone2.visible=false;if(M.atk==='slam'){sfx.quake();ring.visible=true}else if(M.atk==='dash'){sfx.dash();M.pt=.9}else{sfx.laser();beam.visible=true}}
   }else{
-    if(M.atk==='slam'){var rr=M.R*Math.min(1,(.6-M.pt)/.45);ring.position.set(M.x,1.6,M.z);ring.scale.set(rr+.01,1,rr+.01);if(!M.hit&&d<rr+1){M.hit=true;hurt();if(!mon)return}}else if(!M.hit&&inZone()){M.hit=true;hurt();if(!mon)return}
+    if(M.atk==='slam'){var rr=M.R*Math.min(1,(.6-M.pt)/.45);ring.position.set(M.x,1.6,M.z);ring.scale.set(rr+.01,1,rr+.01);if(!M.hit&&d<rr+1){M.hit=true;hurt();if(!mon)return}}else if(M.atk==='dash'){sharkDash(M,dt);if(!mon)return}else if(!M.hit&&inZone()){M.hit=true;hurt();if(!mon)return}
     if(M.pt<=0){M.ph='idle';M.pt=3;beam.visible=false;ring.visible=false}
   }
   var yaw=Math.atan2(M.dir.x,M.dir.z),cxz=M.x+M.dir.x*ZL/2,czz=M.z+M.dir.z*ZL/2;
@@ -202,7 +229,7 @@ function updBoss(dt){
 }
 function updBalls(dt,fx,fz){
   cd-=dt;
-  if(state==='play'&&K.f&&cd<=0){
+  if(state==='play'&&!trading&&K.f&&cd<=0){
     cd=.45;
     var m=new THREE.Mesh(ballGeo,ballMat);
     m.position.set(B.x+fx*3,boat.position.y+1.6,B.z+fz*3);
@@ -214,13 +241,299 @@ function updBalls(dt,fx,fz){
     if(mon&&!gone){
       var ddx=b.m.position.x-mon.x,ddz=b.m.position.z-mon.z;
       if(ddx*ddx+ddz*ddz<20.25*mon.sc*mon.sc){
-        mon.hp-=5;mon.flash=1;gone=true;setBar();sfx.thud();
-        if(mon.hp<=0){var bg=mon.big,rw=bg?100:20;killMon();bossMusicOff();sfx.win();score+=rw;total+=rw;hud();toast((bg?'Leviathan derrotado! +':'Monstro derrotado! +')+rw+' de tesouro')}
+        mon.hp-=atk;mon.flash=1;gone=true;setBar();sfx.thud();
+        if(mon.hp<=0)defeatMon();
+      }
+    }
+    if(!gone){
+      for(var j=0;j<ships.length;j++){
+        var S=ships[j],sx=b.m.position.x-S.x,sz=b.m.position.z-S.z;
+        if(sx*sx+sz*sz<12){
+          gone=true;S.hp-=atk;sfx.thud();S.fg.scale.set(Math.max(.01,4*S.hp/S.max),.45,1);
+          if(S.hp<=0)sinkShip(j);
+          break;
+        }
       }
     }
     if(gone){scene.remove(b.m);balls.splice(i,1)}
   }
 }
+
+/* navios inimigos */
+var ships=[],raidDone=false,SR=5.5;
+var raidMat=new THREE.MeshLambertMaterial({color:0x8b1e1e,side:THREE.DoubleSide});
+var shipWarn=new THREE.MeshBasicMaterial({color:0xff1e1e,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
+(function(){
+  var im=new Image();
+  im.onload=function(){
+    try{
+      var c=document.createElement('canvas');c.width=256;c.height=256;
+      var x=c.getContext('2d');x.drawImage(im,0,0,256,256);x.getImageData(0,0,1,1);
+      raidMat.map=new THREE.CanvasTexture(c);raidMat.color.set(0xffffff);raidMat.needsUpdate=true;
+    }catch(e){}
+  };
+  im.src='raid1.jpg';
+})();
+function hurtHalf(){
+  if(state!=='play'||inv>0)return false;
+  sfx.hit();lives-=.5;inv=1.2;hud();
+  flash.classList.add('hit');requestAnimationFrame(function(){flash.classList.remove('hit')});
+  if(lives<=0)over();
+  return true;
+}
+function mkShip(){
+  var g=boat.clone(true);g.visible=true;
+  g.children[boat.children.indexOf(sail)].material=raidMat;
+  var bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x000000,opacity:.55,transparent:true,depthTest:false}));
+  bg.scale.set(4,.45,1);bg.position.y=7.4;bg.renderOrder=3;g.add(bg);
+  var fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0xff3b3b,transparent:true,depthTest:false}));
+  fg.scale.set(4,.45,1);fg.position.y=7.4;fg.renderOrder=4;g.add(fg);
+  g.userData.fg=fg;g.rotation.order='YXZ';return g;
+}
+function startRaid(){
+  raidDone=true;sfx.horn();toast('Navios inimigos atacam! Derrote os três.');
+  for(var k=-1;k<=1;k++){
+    var a=B.h+k*.7,g=mkShip();scene.add(g);
+    var tz=new THREE.Mesh(cg,shipWarn);tz.scale.set(SR,1,SR);tz.visible=false;tz.renderOrder=2;scene.add(tz);
+    var sh=new THREE.Mesh(ballGeo,ballMat);sh.scale.setScalar(1.4);sh.visible=false;scene.add(sh);
+    var fe=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xff9a3d,side:THREE.DoubleSide,transparent:true,opacity:.9}));fe.visible=false;scene.add(fe);
+    ships.push({m:g,tz:tz,sh:sh,fe:fe,fg:g.userData.fg,hp:30,max:30,x:B.x+Math.sin(a)*55,z:B.z+Math.cos(a)*55,h:a+Math.PI,sg:k>=0?1:-1,ph:'idle',pt:2+Math.random()*2.5,fxt:0,ax:0,az:0,sx:0,sz:0});syncMusic();
+  }
+}
+function clearShips(){ships.forEach(function(S){scene.remove(S.m,S.tz,S.sh,S.fe)});ships=[];raidDone=false}
+function sinkShip(j){
+  var S=ships[j];scene.remove(S.m,S.tz,S.sh,S.fe);ships.splice(j,1);syncMusic();
+  sfx.sink();score+=20;total+=15;wood+=30;hud();
+  toast(ships.length?'Navio inimigo afundado! +20 de ouro, +30 de madeira e +15 pontos':'Frota inimiga derrotada! +20 de ouro, +30 de madeira e +15 pontos');
+}
+function updRaid(dt){
+  
+  shipWarn.opacity=.25+.2*Math.abs(Math.sin(t*10));
+  for(var i=0;i<ships.length;i++){
+    var S=ships[i],dx=B.x-S.x,dz=B.z-S.z,d=Math.sqrt(dx*dx+dz*dz)||1;
+    var ang=Math.atan2(dx,dz),want=d>34?ang:(d<24?ang+Math.PI:ang+S.sg*Math.PI/2);
+    var df=want-S.h;df=Math.atan2(Math.sin(df),Math.cos(df));
+    S.h+=Math.max(-1.1*dt,Math.min(1.1*dt,df));
+    var sp=d>85?12:6;S.x+=Math.sin(S.h)*sp*dt;S.z+=Math.cos(S.h)*sp*dt;
+    S.pt-=dt;
+    if(S.ph==='idle'){
+      if(S.pt<=0&&d<70){
+        S.ph='aim';S.pt=1.5;
+        S.ax=B.x+Math.sin(B.h)*B.sp*1.5;S.az=B.z+Math.cos(B.h)*B.sp*1.5;
+        S.sx=S.x;S.sz=S.z;S.tz.position.set(S.ax,1.4,S.az);S.tz.visible=true;S.sh.visible=true;sfx.shot();
+      }
+    }else{
+      var k=1-Math.max(0,S.pt)/1.5;
+      S.sh.position.set(S.sx+(S.ax-S.sx)*k,2.5+Math.sin(Math.PI*k)*14,S.sz+(S.az-S.sz)*k);
+      if(S.pt<=0){
+        S.ph='idle';S.pt=3.5+Math.random()*2;S.tz.visible=false;S.sh.visible=false;
+        S.fxt=.35;S.fe.visible=true;S.fe.position.set(S.ax,1.6,S.az);sfx.boom();
+        var ex=B.x-S.ax,ez=B.z-S.az;
+        if(ex*ex+ez*ez<(SR+1)*(SR+1)){hurtHalf();if(state!=='play')return}
+      }
+    }
+    if(S.fxt>0){S.fxt-=dt;var r=SR*1.2*(1-Math.max(0,S.fxt)/.35);S.fe.scale.set(r+.01,1,r+.01);if(S.fxt<=0)S.fe.visible=false}
+    var y=wave(S.x,S.z,t),f1=Math.sin(S.h),f2=Math.cos(S.h);
+    S.m.position.set(S.x,y+.2,S.z);S.m.rotation.y=S.h;
+    S.m.rotation.x=-Math.atan((wave(S.x+f1*3,S.z+f2*3,t)-wave(S.x-f1*3,S.z-f2*3,t))/6);
+    S.m.rotation.z=Math.sin(t*1.7+i)*.05;
+  }
+}
+
+/* portão e mar de gelo */
+var portal=null,inIce=false;
+function isFree(){return !(mon||ships.length||inIce||portal||isle)}
+function mkPortal(){
+  var g=new THREE.Group(),iceM=new THREE.MeshLambertMaterial({color:0xbfe9ff,emissive:0x2a7fb0,flatShading:true});
+  var arch=new THREE.Mesh(new THREE.TorusGeometry(5,.9,6,14),iceM);arch.position.y=6.5;g.add(arch);
+  var disc=new THREE.Mesh(new THREE.CircleGeometry(4.2,24),new THREE.MeshBasicMaterial({color:0x6fd3ff,transparent:true,opacity:.55,side:THREE.DoubleSide}));
+  disc.position.y=6.5;g.add(disc);
+  [-1,1].forEach(function(s){var p=new THREE.Mesh(new THREE.ConeGeometry(1.2,5,5),iceM);p.position.set(s*5.4,2,0);g.add(p)});
+  g.userData.disc=disc;return g;
+}
+function openPortal(){
+  var a=B.h+(Math.random()-.5)*.5,m=mkPortal();
+  portal={m:m,x:B.x+Math.sin(a)*65,z:B.z+Math.cos(a)*65};
+  m.rotation.y=B.h;scene.add(m);sfx.portal();
+  toast('Um portão de gelo se abriu! Atravesse-o para enfrentar o Leviathan.');
+}
+function setIce(on){
+  var c=on?0xcfe8f5:SKY;scene.background.setHex(c);scene.fog.color.setHex(c);
+  water.material.color.setHex(on?0x6fb4d4:0x14768f);
+  items.forEach(function(it){
+    if(it.type!=='rock')return;
+    it.m.material.color.setHex(on?0xcfeeff:0x4b4f58);it.m.material.emissive.setHex(on?0x16465e:0);
+    if(on){it.m.userData.sy=it.m.scale.y;it.m.scale.y*=1.6}else if(it.m.userData.sy)it.m.scale.y=it.m.userData.sy;
+  });
+}
+function enterIce(){
+  scene.remove(portal.m);portal=null;hasFist=false;inIce=true;
+  setIce(true);
+  items.forEach(function(it){if(it.type==='rock')place(it,true)});
+  hud();spawn(true);
+}
+function exitIce(){inIce=false;setIce(false)}
+function updPortal(dt){
+  if(!portal)return;
+  var dx=B.x-portal.x,dz=B.z-portal.z,d=Math.sqrt(dx*dx+dz*dz);
+  portal.m.position.set(portal.x,wave(portal.x,portal.z,t)+.3,portal.z);
+  portal.m.userData.disc.material.opacity=.45+.15*Math.sin(t*3);
+  if(state==='play'&&d<4.5){enterIce();return}
+  if(d>160){scene.remove(portal.m);portal=null}
+}
+function rollChest(){
+  var r=Math.random(),free=isFree();
+  if(hasFist&&free&&Math.random()<.4){openPortal();return}
+  if(r>=.40&&r<.63){if(free)spawnShark();return}
+  if(r>=.63&&r<.93){if(free)openIsland();return}
+  if(r<.20){if(free)spawn()}
+  else if(r<.35){if(free)startRaid()}
+  else if(r<.40){if(hasFist)return;
+    hasFist=true;sfx.dark();toast('Você achou o Heart of Darkness! Algo sombrio desperta...');
+    if(free&&Math.random()<.4)openPortal();
+  }
+}
+
+/* tubarão, recompensas e ciclo dia/noite */
+function mkShark(){
+  var g=new THREE.Group(),skin=new THREE.MeshLambertMaterial({color:0x5d7482,flatShading:true}),belly=new THREE.MeshLambertMaterial({color:0xe8eef2,flatShading:true});
+  var b=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,8),skin);b.scale.set(1,.85,3.4);b.position.y=.3;g.add(b);
+  var b2=new THREE.Mesh(new THREE.SphereGeometry(1.45,12,8),belly);b2.scale.set(.98,.5,3.3);b2.position.y=-.15;g.add(b2);
+  var fin=new THREE.Mesh(new THREE.ConeGeometry(.6,2.2,4),skin);fin.position.set(0,1.9,-.3);fin.rotation.x=-.3;g.add(fin);
+  var tail=new THREE.Mesh(new THREE.ConeGeometry(.55,2.4,4),skin);tail.position.set(0,1.1,-5.6);tail.rotation.x=-.9;g.add(tail);
+  var eyeM=new THREE.MeshBasicMaterial({color:0x111111});
+  [-1,1].forEach(function(s){var e=new THREE.Mesh(new THREE.SphereGeometry(.25,6,6),eyeM);e.position.set(s*.85,.8,3.5);g.add(e)});
+  g.userData.skin=skin;return g;
+}
+function spawnShark(){
+  var a=B.h+(Math.random()-.5)*.8,m=mkShark();scene.add(m);
+  mon={m:m,x:B.x+Math.sin(a)*60,z:B.z+Math.cos(a)*60,hp:100,max:100,big:false,kind:'shark',sc:1.1,zw:7,R:30,stop:30,atk:'dash',ph:'idle',pt:2.5,age:0,flash:0,dir:{x:0,z:1},hit:false};
+  sfx.sharkIn();bossMusicOn();document.getElementById('bn').textContent='Tubarão';bossEl.style.display='block';setBar();
+  toast('Um terrível tubarão surgiu!');
+}
+function sharkDash(M,dt){
+  M.x+=M.dir.x*90*dt;M.z+=M.dir.z*90*dt;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];if(it.type!=='rock')continue;
+    var rx=it.x-M.x,rz=it.z-M.z,rr=it.r+3.5;
+    if(rx*rx+rz*rz<rr*rr){
+      place(it,false);M.hp-=10;M.flash=1;setBar();sfx.thud();sfx.boom();
+      if(M.hp<=0){defeatMon();return}
+    }
+  }
+}
+function defeatMon(){
+  var kind=mon.kind,bg=mon.big;
+  killMon();if(inIce)exitIce();bossMusicOff();sfx.win();
+  if(kind==='shark'){total+=30;meat+=30;hud();toast('Tubarão derrotado! +30 pontos e +30 de carne');return}
+  var gd=bg?0:10,mt=bg?100:30,pt=bg?100:30;
+  score+=gd;total+=pt;meat+=mt;hud();
+  toast(bg?'Leviathan derrotado! Você voltou ao mar normal. +100 pontos e +100 de carne':'Monstro derrotado! +30 pontos, +10 de ouro e +30 de carne');
+}
+var cyc=0,lastNight=0;
+var dayC=new THREE.Color(SKY),nightC=new THREE.Color(0x0a1230),tmpC=new THREE.Color();
+var waterD=new THREE.Color(0x14768f),waterN=new THREE.Color(0x082a40),sunD=new THREE.Color(0xffb36b),sunN=new THREE.Color(0x7f9cff);
+var sg=[];for(var si=0;si<300;si++){var sa=Math.random()*6.283,se=Math.random()*1.2+.1;sg.push(Math.cos(sa)*Math.cos(se)*300,Math.sin(se)*300,Math.sin(sa)*Math.cos(se)*300)}
+var starsG=new THREE.BufferGeometry();starsG.setAttribute('position',new THREE.Float32BufferAttribute(sg,3));
+var stars=new THREE.Points(starsG,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));
+stars.frustumCulled=false;stars.visible=false;scene.add(stars);
+var moon=new THREE.Mesh(new THREE.SphereGeometry(10,16,12),new THREE.MeshBasicMaterial({color:0xfff4d6,transparent:true,opacity:0,fog:false}));
+moon.visible=false;scene.add(moon);
+function updCycle(dt){
+  if(inIce){stars.visible=false;moon.visible=false;hemi.intensity=.9;sun.intensity=1.1;sun.color.copy(sunD);return}
+  if(state==='play')cyc+=dt;
+  var p=cyc%600,n=p<270?0:p<300?(p-270)/30:p<570?1:1-(p-570)/30;
+  var nt=p>=270&&p<570?1:0;
+  if(nt!==lastNight){lastNight=nt;if(state==='play')toast(nt?'A noite chegou...':'O dia amanheceu!')}
+  tmpC.copy(dayC).lerp(nightC,n);scene.background.copy(tmpC);scene.fog.color.copy(tmpC);
+  tmpC.copy(waterD).lerp(waterN,n);water.material.color.copy(tmpC);
+  hemi.intensity=.9-.5*n;sun.intensity=1.1-.75*n;sun.color.copy(sunD).lerp(sunN,n);
+  stars.visible=n>.02;stars.material.opacity=n;stars.position.copy(cam.position);
+  moon.visible=n>.02;moon.material.opacity=n;moon.position.set(cam.position.x-150,cam.position.y+120,cam.position.z+250);
+}
+
+/* ilha de troca */
+var trading=false,isle=null,spdBonus=0,atk=5,IR=11;
+function mkIsland(){
+  var g=new THREE.Group();
+  var sand=new THREE.MeshLambertMaterial({color:0xe6c98b,flatShading:true});
+  var base=new THREE.Mesh(new THREE.CylinderGeometry(8,10.5,2.4,12),sand);base.position.y=.4;g.add(base);
+  var grass=new THREE.Mesh(new THREE.CylinderGeometry(6,7.5,.8,12),new THREE.MeshLambertMaterial({color:0x4f9a4a,flatShading:true}));grass.position.y=1.8;g.add(grass);
+  var plank=new THREE.MeshLambertMaterial({color:0x8a5a2b,flatShading:true});
+  var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,6,6),plank);trunk.position.set(-3.5,5.2,-1);trunk.rotation.z=.12;g.add(trunk);
+  var leafM=new THREE.MeshLambertMaterial({color:0x2f8f46,flatShading:true});
+  for(var i=0;i<5;i++){
+    var a=i*1.2566,l=new THREE.Mesh(new THREE.ConeGeometry(.7,3.4,4),leafM);
+    l.position.set(-3.2+Math.cos(a)*1.6,8.2,-1+Math.sin(a)*1.6);l.rotation.z=-Math.cos(a)*1.2;l.rotation.x=Math.sin(a)*1.2;g.add(l);
+  }
+  var counter=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.2,1.4),plank);counter.position.set(1.5,2.8,1.2);g.add(counter);
+  [[-1.6,.2],[1.6,.2],[-1.6,2.2],[1.6,2.2]].forEach(function(p){
+    var post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,6),plank);post.position.set(1.5+p[0],3.9,p[1]);g.add(post);
+  });
+  for(var k=0;k<4;k++){
+    var st=new THREE.Mesh(new THREE.BoxGeometry(.95,.2,3),new THREE.MeshLambertMaterial({color:k%2?0xffffff:0xc1121f,flatShading:true}));
+    st.position.set(1.5-1.43+k*.95,5.7,1.2);g.add(st);
+  }
+  [0xf6c453,0x2e7d5b,0x9b5de5].forEach(function(c,j){
+    var gd=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.7),new THREE.MeshLambertMaterial({color:c,flatShading:true}));gd.position.set(.6+j*.9,3.7,1.2);g.add(gd);
+  });
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,1.6,8),new THREE.MeshLambertMaterial({color:0x2d5fa3,flatShading:true}));body.position.set(1.5,3,.2);g.add(body);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),new THREE.MeshLambertMaterial({color:0xf0c7a0,flatShading:true}));head.position.set(1.5,4.25,.2);g.add(head);
+  var hat=new THREE.Mesh(new THREE.ConeGeometry(.7,.6,8),new THREE.MeshLambertMaterial({color:0xc1121f,flatShading:true}));hat.position.set(1.5,4.85,.2);g.add(hat);
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,5,6),plank);pole.position.set(5,4.7,-1);g.add(pole);
+  var coinG=new THREE.Group();coinG.position.set(5,7.6,-1);
+  var coin=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.2,18),new THREE.MeshLambertMaterial({color:0xf6c453,emissive:0x6a4a00}));coin.rotation.x=Math.PI/2;coinG.add(coin);g.add(coinG);
+  g.userData.coin=coinG;return g;
+}
+function openIsland(){
+  var a=B.h+(Math.random()-.5)*.6,m=mkIsland();
+  isle={m:m,x:B.x+Math.sin(a)*70,z:B.z+Math.cos(a)*70,used:false};
+  m.position.set(isle.x,.6,isle.z);scene.add(m);sfx.island();
+  toast('Uma ilha de troca apareceu! Colida com ela para ver as ofertas.');
+}
+function renderShop(){
+  var o=[
+    ['⚡ +1 de velocidade no Rápido','20 ouro',spdBonus>0,score>=20],
+    ['🪵 +30 de madeira','50 ouro',false,score>=50],
+    ['💥 +5 de ataque','100 ouro',atk>5,score>=100],
+    ['🪙 +30 de ouro','50 de carne',false,meat>=50]
+  ];
+  for(var i=0;i<4;i++){
+    var b=document.getElementById('o'+(i+1));
+    b.textContent=o[i][0]+(o[i][2]?' (comprado)':' — '+o[i][1]);
+    b.disabled=o[i][2]||!o[i][3];
+  }
+  document.getElementById('sres').textContent='Ouro '+score+' / Madeira '+wood+' / Carne '+meat+' / Ataque '+atk;
+}
+function openShop(){
+  trading=true;boat.visible=true;K.l=K.r=K.u=K.d=K.f=0;
+  renderShop();document.getElementById('shop').classList.add('open');sfx.island();
+}
+function closeShop(){
+  trading=false;document.getElementById('shop').classList.remove('open');
+  if(isle){isle.used=true;B.h=Math.atan2(B.x-isle.x,B.z-isle.z)}
+}
+function buy(i){
+  if(i===0&&spdBonus===0&&score>=20){score-=20;spdBonus=1}
+  else if(i===1&&score>=50){score-=50;wood+=30}
+  else if(i===2&&atk===5&&score>=100){score-=100;atk=10}
+  else if(i===3&&meat>=50){meat-=50;score+=30}
+  else return;
+  sfx.coin();hud();renderShop();
+}
+for(var q=0;q<4;q++)(function(i){document.getElementById('o'+(i+1)).addEventListener('click',function(){buy(i)})})(q);
+document.getElementById('sx').addEventListener('click',closeShop);
+addEventListener('keydown',function(e){if(e.key==='Escape'&&trading)closeShop()});
+function updIsland(dt){
+  if(!isle)return;
+  var dx=B.x-isle.x,dz=B.z-isle.z,d=Math.sqrt(dx*dx+dz*dz);
+  isle.m.position.y=.6+Math.sin(t*1.2)*.12;isle.m.userData.coin.rotation.y=t*2;
+  if(isle.used&&d>IR+6)isle.used=false;
+  if(state==='play'&&!trading&&!isle.used&&d<IR){openShop();return}
+  if(!trading&&d>130){scene.remove(isle.m);isle=null}
+}
+  
+  
 
 /* som */
 var AC=null,master=null,NB=null,ambLP=null,muted=false;
@@ -261,6 +574,14 @@ var sfx={
   hit:function(){noise(.6,.6,1800,60,'lowpass');tone(110,.5,'sawtooth',.25,35)},
   roar:function(big){if(big){tone(45,2.2,'sawtooth',.3,28);noise(2,.35,400,50,'lowpass')}tone(70,1.5,'sawtooth',.22,40);tone(74,1.5,'sawtooth',.18,43);noise(1.4,.25,600,80,'lowpass')},
   beep:function(){tone(740,.09,'square',.07)},
+  island:function(){[523,659,784,1047].forEach(function(f,i){tone(f,.35,'triangle',.12,0,i*.1)})},
+  sharkIn:function(){tone(110,.8,'sawtooth',.2,70);noise(.9,.3,300,1500,'lowpass')},
+  dash:function(){noise(.7,.45,300,4000,'bandpass');tone(200,.7,'sawtooth',.15,60)},
+  portal:function(){[880,1320,1760,2640].forEach(function(f,i){tone(f,.9,'sine',.08,f*1.2,i*.08)});noise(1,.2,3000,8000,'bandpass')},
+  shot:function(){noise(.35,.25,1200,100,'lowpass');tone(150,.25,'sine',.25,45)},
+  boom:function(){noise(.5,.45,1200,70,'lowpass');tone(90,.4,'sine',.4,35)},
+  sink:function(){noise(.8,.35,1500,80,'lowpass');tone(300,.7,'triangle',.18,60)},
+  horn:function(){tone(150,.9,'sawtooth',.16,140);tone(225,.9,'sawtooth',.1,210,.45)},
   dark:function(){[110,131,165].forEach(function(f,i){tone(f,1.4,'sawtooth',.12,f*.8,i*.12)});noise(1,.25,300,1500,'lowpass')},
   quake:function(){tone(50,.9,'sine',.6,25);tone(300,.5,'sawtooth',.12,60);noise(.9,.6,900,50,'lowpass')},
   laser:function(){tone(1400,.6,'sawtooth',.16,120);tone(70,.6,'square',.2,50);noise(.6,.3,7000,500,'bandpass')},
@@ -270,21 +591,32 @@ var sfx={
   start:function(){tone(1200,1.2,'sine',.12);tone(1805,.9,'sine',.06);noise(.8,.12,500,2000,'lowpass')}
 };
 function updSound(){if(ambLP&&AC)ambLP.frequency.setTargetAtTime(300+B.sp*45,AC.currentTime,.3)}
-var music=new Audio('musica.mp3'),bossMusic=new Audio('boss.mp3');
+var music=new Audio('musica.mp3'),bossMusic=new Audio('seabeast.mp3'),raidMusic=new Audio('raid1.mp3'),leviMusic=new Audio('levi.mp3'),sharkMusic=new Audio('shark.mp3'),cur=null;
 music.loop=true;music.volume=.55;music.preload='auto';
 bossMusic.loop=true;bossMusic.volume=.6;bossMusic.preload='auto';
+raidMusic.loop=true;raidMusic.volume=.6;raidMusic.preload='auto';
+leviMusic.loop=true;leviMusic.volume=.6;leviMusic.preload='auto';
+sharkMusic.loop=true;sharkMusic.volume=.6;sharkMusic.preload='auto';
 function playTrack(a){var p=a.play();if(p&&p.catch)p.catch(function(){})}
-function playMusic(){playTrack(mon?bossMusic:music)}
-function bossMusicOn(){music.pause();bossMusic.currentTime=0;playTrack(bossMusic)}
-function bossMusicOff(){bossMusic.pause();if(state==='play')playTrack(music)}
+function syncMusic(){
+  var w=mon?(mon.big?leviMusic:(mon.kind==='shark'?sharkMusic:bossMusic)):(ships.length?raidMusic:music);
+  if(w===cur)return;
+  if(cur)cur.pause();
+  cur=w;if(w!==music)w.currentTime=0;
+  playTrack(w);
+}
+function stopMusic(){[music,bossMusic,raidMusic,leviMusic,sharkMusic].forEach(function(a){a.pause()});cur=null}
+function playMusic(){cur=null;syncMusic()}
+function bossMusicOn(){syncMusic()}
+function bossMusicOff(){syncMusic()}
 
 
 document.getElementById('mute').addEventListener('click',function(){
-  muted=!muted;music.muted=muted;bossMusic.muted=muted;if(master)master.gain.value=muted?0:1;
+  muted=!muted;[music,bossMusic,raidMusic,leviMusic,sharkMusic].forEach(function(a){a.muted=muted});if(master)master.gain.value=muted?0:1;
   this.textContent=muted?'🔇':'🔊';this.setAttribute('aria-label',muted?'Som desligado':'Som ligado');this.blur();
 });
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden){music.pause();bossMusic.pause();if(AC)AC.suspend()}
+  if(document.hidden){stopMusic();if(AC)AC.suspend()}
   else{if(state==='play')playMusic();if(AC)AC.resume()}
 });
 
@@ -297,10 +629,10 @@ function hold(id,k){var b=document.getElementById(id);
   b.addEventListener('pointerdown',function(e){K[k]=1;b.classList.add('on');e.preventDefault()});
   ['pointerup','pointercancel','pointerleave'].forEach(function(n){b.addEventListener(n,function(){K[k]=0;b.classList.remove('on')})});
 }
-hold('bl','l');hold('br','r');hold('bf','f');
+hold('bl','l');hold('br','r');hold('bf','f');hold('bu','u');hold('bd','d');
 function repair(){
-  if(state!=='play'||score<100||lives>=5)return;
-  score-=100;lives++;hud();sfx.repair();toast('Navio consertado! +1 vida');
+  if(state!=='play'||wood<30||lives>=5)return;
+  wood-=30;lives=Math.min(5,lives+1);hud();sfx.repair();toast('Navio consertado! +1 vida');
 }
 document.getElementById('fix').addEventListener('click',function(){repair();this.blur()});
 addEventListener('keydown',function(e){if((e.key==='r'||e.key==='R')&&!e.repeat)repair()});
@@ -309,21 +641,21 @@ addEventListener('keydown',function(e){if((e.key==='r'||e.key==='R')&&!e.repeat)
 var best=0;try{best=+localStorage.getItem('corsario-best')||0}catch(e){}
 function hud(){
   document.getElementById('sc').textContent=score;
-  document.getElementById('bs').textContent='Total '+total+(best?' / Recorde '+best:'');
-  var fb=document.getElementById('fix');fb.disabled=!(state==='play'&&score>=100&&lives<5);fb.classList.toggle('ready',!fb.disabled);document.getElementById('item').style.display=hasFist&&state==='play'?'block':'none';
-  document.getElementById('lives').textContent=lives>0?'🏴‍☠️'.repeat(lives):'';
+  document.getElementById('bs').textContent='Pontos '+total+(best?' / Recorde '+best:'');
+  var fb=document.getElementById('fix');fb.disabled=!(state==='play'&&wood>=30&&lives<5);fb.classList.toggle('ready',!fb.disabled);document.getElementById('wd').textContent='🪵 Madeira '+wood+' / 🥩 Carne '+meat;document.getElementById('item').style.display=hasFist&&state==='play'?'block':'none';
+  document.getElementById('lives').textContent=lives>0?'🏴‍☠️'.repeat(Math.floor(lives)):'';if(lives%1)document.getElementById('lives').textContent+='½';
 }
 function start(){
-  initAudio();sfx.start();playMusic();resetBoss();score=0;total=0;lives=3;inv=0;B.sp=8;state='play';boat.visible=true;
+  initAudio();sfx.start();playMusic();resetBoss();score=0;total=0;wood=0;meat=0;lives=3;inv=0;B.sp=8;state='play';boat.visible=true;
   document.getElementById('ov').classList.add('hide');hud();
 }
 function over(){
-  sfx.over();music.pause();bossMusic.pause();
+  sfx.over();stopMusic();
   resetBoss();
   state='menu';
   if(total>best){best=total;try{localStorage.setItem('corsario-best',String(best))}catch(e){}}
   document.getElementById('t').textContent='Navio afundado';
-  document.getElementById('m').textContent='Você juntou '+total+' de tesouro. Tente de novo e vá mais longe.';
+  document.getElementById('m').textContent='Você fez '+total+' pontos. Tente de novo e vá mais longe.';
   document.getElementById('go').textContent='Zarpar de novo';
   document.getElementById('ov').classList.remove('hide');hud();
 }
@@ -337,13 +669,13 @@ var last=performance.now();
 var flash=document.getElementById('flash');
 function frame(now){
   var dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
-  var play=state==='play';
-  var turn=play?(K.l-K.r):Math.sin(t*.35)*.5;
+  var play=state==='play'&&!trading;
+  var turn=play?(K.l-K.r):(trading?0:Math.sin(t*.35)*.5);
   B.turn+=(turn-B.turn)*Math.min(1,dt*6);
-  B.h+=B.turn*dt*1.4;
-  var target=play?Math.min(9+total*.03,18)+K.u*4-K.d*3:6;
+  if(!trading)B.h+=B.turn*dt*1.4;
+  var target=play?Math.min(9+total*.03,18)+K.u*(4+spdBonus)-K.d*3:6;
   B.sp+=(target-B.sp)*Math.min(1,dt*2);
-  B.x+=Math.sin(B.h)*B.sp*dt;B.z+=Math.cos(B.h)*B.sp*dt;
+  if(trading)B.sp=0;B.x+=Math.sin(B.h)*B.sp*dt;B.z+=Math.cos(B.h)*B.sp*dt;
 
   var fx=Math.sin(B.h),fz=Math.cos(B.h);
   var by=wave(B.x,B.z,t),ph=wave(B.x+fx*3,B.z+fz*3,t)-wave(B.x-fx*3,B.z-fz*3,t);
@@ -356,12 +688,13 @@ function frame(now){
 
   for(var i=0;i<items.length;i++){
     var it=items[i],dx=it.x-B.x,dz=it.z-B.z,d2=dx*dx+dz*dz;
+    if(it.type==='chest'){it.m.visible=!inIce;if(inIce)continue}
     if(d2>120*120||(d2>70*70&&dx*fx+dz*fz<-20)){place(it,false);continue}
     var y=wave(it.x,it.z,t);
     it.m.position.set(it.x,y+(it.type==='chest'?.3:.2),it.z);
     if(it.type==='chest')it.m.rotation.y=t*.8+i;
     if(play&&d2<(it.r+1.3)*(it.r+1.3)){
-      if(it.type==='chest'){sfx.coin();score+=10;total+=10;place(it,false);if(!hasFist&&Math.random()<.05){hasFist=true;sfx.dark();toast('Você achou o Fist of Darkness! Algo sombrio desperta...')}else if(!mon&&Math.random()<.20)spawn();hud()}
+      if(it.type==='chest'){sfx.coin();score+=10;total+=5;place(it,false);rollChest();hud()}
       else if(inv<=0){
         lives--;inv=1.6;hud();place(it,false);B.sp*=.4;sfx.hit();
         flash.classList.add('hit');requestAnimationFrame(function(){flash.classList.remove('hit')});
@@ -370,7 +703,7 @@ function frame(now){
     }
   }
 
-  updBoss(dt);updBalls(dt,fx,fz);updSound();
+  updBoss(dt);updBalls(dt,fx,fz);updRaid(dt);updPortal(dt);updIsland(dt);updCycle(dt);updSound();
   var snx=Math.round(B.x/CELL)*CELL,snz=Math.round(B.z/CELL)*CELL;
   water.position.set(snx,0,snz);updWater(t,snx,snz);
 
